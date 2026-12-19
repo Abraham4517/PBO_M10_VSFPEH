@@ -65,6 +65,7 @@ Pastikan perangkat lunak tersebut telah terpasang sebelum menjalankan aplikasi:
    ```
 
 3. **Buat dan Konfigurasi File `.env`**
+
 Salin file `.env.example` menjadi `.env`:
 - **PowerShell (Windows):**
   ```powershell
@@ -93,12 +94,14 @@ DB_PASSWORD=
 ```
 
 4. **Generate Application Key**
+
 Buat kunci enkripsi aplikasi Laravel:
 ```bash
 php artisan key:generate
 ```
 
 5. **Jalankan Migrasi & Seeder Database**
+
 Buat struktur tabel `categories` dan `equipments` ke dalam database:
 ```bash
 php artisan migrate
@@ -115,6 +118,7 @@ php artisan db:seed --class=EquipmentSeeder
 ```
 
 6. **Bersihkan Cache & Verifikasi Route (Opsional)**
+
 Pastikan konfigurasi dan daftar *route* terbaru terbaca tanpa kendala:
 ```bash
 php artisan optimize:clear
