@@ -1,52 +1,41 @@
-# RCB-EXAM
+# Validation, Search, Filter, Pagination & Error Handling
 
-Aplikasi **Manajemen Perlengkapan Kelas** dikembangkan sebagai project dalam mata kuliah Pemrograman Berorientasi Objek sekaligus *Capstone Project*. Aplikasi tersebut dibangun menggunakan **Laravel** dengan pola arsitektur **Route → Controller → Blade** dan mengimplementasikan operasi **CRUD** (*Create, Read, Update, Delete*) menggunakan penyimpanan **Session (`SESSION_DRIVER=file`)** tanpa koneksi basis data.
+Previous : https://github.com/Abraham4517/RCB-EXAM
+Implementasi dari [repositori sebelumnya](https://github.com/Abraham4517/RCB-EXAM) menggunakan **Laravel 13** dan **PHP 8.5**, melanjutkan pengembangan CRUD berbasis Database & Eloquent ORM agar mampu memvalidasi input secara aman dan terpisah dari Controller, menyediakan pencarian serta filter dinamis yang konsisten dengan pagination, dan menangani kesalahan sistem secara ramah pengguna.
 
-### Fitur Utama
-- **Daftar Perlengkapan (`GET /perlengkapan`)  :** Menampilkan tabel berisi Kode, Nama Perlengkapan, Kategori, Lokasi, Jumlah, Kondisi, dan Aksi, lengkap dengan penanganan saat data kosong.
-- **Tambah Perlengkapan (`GET /perlengkapan/create` & `POST /perlengkapan`)  :** Form penambahan data dengan validasi masukan dan pencegahan duplikasi kode.
-- **Detail Perlengkapan (`GET /perlengkapan/{kode}`)  :** Menampilkan rincian lengkap satu barang beserta penanganan apabila kode tidak ditemukan.
-- **Edit Perlengkapan (`GET /perlengkapan/{kode}/edit` & `PUT /perlengkapan/{kode}`)  :** Form ubah data yang menampilkan nilai lama sebagai nilai awal menggunakan `@method('PUT')`.
-- **Hapus Perlengkapan (`DELETE /perlengkapan/{kode}`)  :** Penghapusan data dari *session* menggunakan `@method('DELETE')` disertai dialog konfirmasi sebelum pengiriman.
+## Fitur Utama
 
----
-
-## Daftar Route Aplikasi
-
-| No. | HTTP Method | URI | Nama Route | Controller Action |
-| :-: | :--- | :--- | :--- | :--- |
-| 1 | `GET` | `/perlengkapan` | `perlengkapan.index` | `PerlengkapanController@index` |
-| 2 | `GET` | `/perlengkapan/create` | `perlengkapan.create` | `PerlengkapanController@create` |
-| 3 | `POST` | `/perlengkapan` | `perlengkapan.store` | `PerlengkapanController@store` |
-| 4 | `GET` | `/perlengkapan/{kode}` | `perlengkapan.show` | `PerlengkapanController@show` |
-| 5 | `GET` | `/perlengkapan/{kode}/edit` | `perlengkapan.edit` | `PerlengkapanController@edit` |
-| 6 | `PUT` | `/perlengkapan/{kode}` | `perlengkapan.update` | `PerlengkapanController@update` |
-| 7 | `DELETE` | `/perlengkapan/{kode}` | `perlengkapan.destroy` | `PerlengkapanController@destroy` |
+1. **Form Request Validation (Create & Update)**
+   - Memisahkan aturan validasi ke dalam `StoreEquipmentRequest` dan `UpdateEquipmentRequest`.
+   - Normalisasi kode alat otomatis ke huruf kapital (`strtoupper(trim(...))`) melalui `prepareForValidation()`.
+   - Pengecualian validasi unik (`Rule::unique('equipments', 'code')->ignore($equipmentId)`) saat mengubah data tanpa mengganti kode alat.
+   - Pesan error kustom berbahasa Indonesia di bawah setiap field (`@error`) dengan mempertahankan input sebelumnya (`old()`).
+2. **Search, Filter & Pagination Dinamis**
+   - Eager loading (`with('category')`) untuk mencegah masalah *N+1 query*.
+   - Pencarian berdasarkan kode, nama, atau merek yang dibungkus dalam *closure grouping* (`where(function ($sub) { ... })`) agar tidak membocorkan filter kategori.
+   - Filter dinamis berdasarkan kategori (`category_id`) dan kondisi (`baik`, `perlu servis`, `rusak`) menggunakan `when()`.
+   - Pagination 10 data per halaman bergaya Bootstrap 5 (`Paginator::useBootstrapFive()`) dengan `withQueryString()` agar parameter pencarian dan filter tetap terjaga saat berpindah halaman.
+3. **Error Handling**
+   - Menangani pelanggaran *foreign key constraint* (`QueryException`) pada `CategoryController::destroy()` saat menghapus kategori yang masih digunakan peralatan, lengkap dengan pencatatan log via `report($e)`.
+   - Halaman **404 Kustom** (`resources/views/errors/404.blade.php`) saat mengakses ID peralatan yang tidak ditemukan.
+4. **Seeder Idempotent**
+   - `EquipmentSeeder` menyediakan 3 kategori dan 15 data peralatan (`LAB-001` hingga `LAB-015`) menggunakan `firstOrCreate()` dan `updateOrCreate()` untuk pengujian pagination.
 
 ---
 
 ## Struktur File Utama
 
-```text
-pbo-laravel/
-├── app/
-│   └── Http/
-│       └── Controllers/
-│           └── PerlengkapanController.php   # Logika CRUD berbasis session & validasi
-├── resources/
-│   └── views/
-│       ├── layouts/
-│       │   └── app.blade.php                # Layout utama (header, navigasi, alert, footer)
-│       └── perlengkapan/
-│           ├── index.blade.php              # Halaman daftar perlengkapan
-│           ├── create.blade.php             # Form tambah perlengkapan
-│           ├── show.blade.php               # Halaman detail perlengkapan
-│           └── edit.blade.php               # Form ubah perlengkapan
-├── routes/
-│   └── web.php                              # Definisi 7 route CRUD + redirect halaman utama
-├── .env.example                             
-└── README.md                                
-```
+- `database/seeders/EquipmentSeeder.php` — Seeder 15 data peralatan dan 3 kategori.
+- `app/Http/Requests/StoreEquipmentRequest.php` — Validasi tambah data peralatan.
+- `app/Http/Requests/UpdateEquipmentRequest.php` — Validasi ubah data peralatan dengan `ignore($equipmentId)`.
+- `app/Http/Controllers/EquipmentController.php` — Logika CRUD, search, filter, dan pagination peralatan.
+- `app/Http/Controllers/CategoryController.php` — Daftar kategori dan penanganan `QueryException` saat hapus kategori.
+- `app/Providers/AppServiceProvider.php` — Konfigurasi pagination Bootstrap 5.
+- `routes/web.php` — Definisi *resource route* untuk `equipments` dan `categories`.
+- `resources/views/layouts/app.blade.php` — Layout utama Bootstrap 5 dengan *flash message* (`success` / `error`).
+- `resources/views/equipments/` — Tampilan `index.blade.php`, `_form.blade.php`, `create.blade.php`, dan `edit.blade.php`.
+- `resources/views/categories/index.blade.php` — Tampilan daftar kategori untuk pengujian relasi *foreign key*.
+- `resources/views/errors/404.blade.php` — Halaman error 404 kustom.
 
 ---
 
@@ -65,7 +54,7 @@ Pastikan perangkat lunak tersebut telah terpasang sebelum menjalankan aplikasi:
 
 1. **Clone repositori ini:**
    ```bash
-   git clone https://github.com/Abraham4517/RCB-EXAM
+   git clone https://github.com/Abraham4517/PBO_M10_VSFPEH
    cd pbo-laravel
    ```
 
@@ -74,35 +63,66 @@ Pastikan perangkat lunak tersebut telah terpasang sebelum menjalankan aplikasi:
    composer install
    ```
 
-3. **Siapkan berkas konfigurasi `.env`:**
-   Salin berkas `.env.example` menjadi `.env`:
-   ```bash
-   copy .env.example .env
-   ```
-   *(Gunakan `cp .env.example .env` jika memakai Git Bash / macOS / Linux).*
+3. **Buat dan Konfigurasi File `.env`**
+Salin file `.env.example` menjadi `.env`:
+- **PowerShell (Windows):**
+  ```powershell
+  Copy-Item .env.example .env
+  ```
+- **CMD (Windows):**
+  ```cmd
+  copy .env.example .env
+  ```
+- **Git Bash / Linux / macOS:**
+  ```bash
+  cp .env.example .env
+  ```
 
-   Buka berkas `.env` dan pastikan pengaturan driver *session* menggunakan `file` (bukan `database`):
-   ```env
-   SESSION_DRIVER=file
-   ```
+Buka file `.env` yang baru dibuat, lalu sesuaikan pengaturan aplikasi, *session*, dan koneksi database MySQL berikut:
+```env
+APP_DEBUG=true
+SESSION_DRIVER=file
 
-4. **Generate kunci aplikasi dan bersihkan cache:**
-   ```bash
-   php artisan key:generate
-   php artisan optimize:clear
-   ```
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=pbo_perlengkapan
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-5. **Verifikasi daftar route (opsional):**
-   ```bash
-   php artisan route:list --path=perlengkapan
-   ```
+4. **Generate Application Key**
+Buat kunci enkripsi aplikasi Laravel:
+```bash
+php artisan key:generate
+```
 
-6. **Jalankan server pengembangan lokal:**
-   ```bash
-   php artisan serve
-   ```
+5. **Jalankan Migrasi & Seeder Database**
+Buat struktur tabel `categories` dan `equipments` ke dalam database:
+```bash
+php artisan migrate
+```
 
-7. **Buka aplikasi di browser:**
-   Akses `http://127.0.0.1:8000/perlengkapan` 
+Pastikan seluruh migrasi berstatus **`Ran`**:
+```bash
+php artisan migrate:status
+```
 
+Isi database dengan 3 kategori dan 15 data contoh peralatan (`LAB-001` s.d. `LAB-015`) agar fitur *search*, *filter*, dan *pagination* siap diuji:
+```bash
+php artisan db:seed --class=EquipmentSeeder
+```
+
+6. **Bersihkan Cache & Verifikasi Route (Opsional)**
+Pastikan konfigurasi dan daftar *route* terbaru terbaca tanpa kendala:
+```bash
+php artisan optimize:clear
+php artisan route:list --path=equipments
+```
+
+7. **Jalankan Server**
+Nyalakan server lokal Laravel:
+```bash
+php artisan serve
+```
 ---
