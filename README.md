@@ -1,6 +1,7 @@
 # Validation, Search, Filter, Pagination & Error Handling
 
 Previous : https://github.com/Abraham4517/RCB-EXAM
+
 Implementasi dari [repositori sebelumnya](https://github.com/Abraham4517/RCB-EXAM) menggunakan **Laravel 13** dan **PHP 8.5**, melanjutkan pengembangan CRUD berbasis Database & Eloquent ORM agar mampu memvalidasi input secara aman dan terpisah dari Controller, menyediakan pencarian serta filter dinamis yang konsisten dengan pagination, dan menangani kesalahan sistem secara ramah pengguna.
 
 ## Fitur Utama
